@@ -364,7 +364,7 @@ SCREENSHOT_FONT_DIR=/path/to/bizudgothic xvfb-run -a npm run screenshots
 バージョン番号は [SemVer](https://semver.org/lang/ja/) に従います。
 
 1. `package.json` と `manifest.json` の `version` を同じ値（例: `1.2.3`）にそろえてコミットする。
-2. master にマージする。
+2. main にマージする。
 3. タグを打って push する。
 
    ```bash
