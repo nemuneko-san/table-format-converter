@@ -35,7 +35,7 @@ npm ci
 npm run build
 ```
 
-`dist/` ができます（配布用の zip `table-format-converter.zip` も同時に作られます）。上の手順 2・3 と同じ要領で、`dist/` フォルダを読み込んでください。
+`dist/` ができます（配布用の zip `release/table-format-converter.zip` も同時に作られます）。上の手順 2・3 と同じ要領で、`dist/` フォルダを読み込んでください。
 
 ## 使い方
 

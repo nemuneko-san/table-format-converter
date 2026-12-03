@@ -2,3 +2,18 @@ node_modules
 dist
 *.zip
 .taste-skill
+
+# 共通の標準パターン（_shared/template/.gitignore）
+release/
+*.crx
+*.pem
+.tmp/
+.shots/
+mock/screenshots/
+ask-user/**/*.png
+ask-user/**/*.jpg
+ask-user/**/*.jpeg
+ask-user/**/*.webp
+docs/captures/
+*.log
+.DS_Store

@@ -1,0 +1,2430 @@
+{
+  "schemaVersion": "1.1",
+  "themeSlug": "table-format-converter",
+  "round": 1,
+  "generatedAt": "2026-11-12T12:00:00+09:00",
+  "submitted": true,
+  "submittedAt": "2026-11-12T06:12:37.485Z",
+  "decisionsSoFar": [],
+  "intro": "表記法の異なるテーブル（Markdown / TSV / 罫線文字の表など）を貼り付けて相互変換する Chrome 拡張の仕様を固めるための質問書です。\n回答は仕様書（docs/spec.md）の一次情報としてそのまま使います。他の質問の回答次第で出現する質問（親の質問を note に明記）があります。\n置き場所・技術スタック（MV3 + TypeScript + Vite + 素の DOM）・配布方法・UI 日本語のみ等は過去の拡張で確定済みのため聞きません。",
+  "questions": [
+    {
+      "id": "Q1",
+      "type": "radio",
+      "text": "この機能の置き場所はどうしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "新規の独立した拡張にする"
+        },
+        {
+          "id": "B",
+          "label": "既存 table-to-markdown-copier に機能として追加する"
+        },
+        {
+          "id": "C",
+          "label": "新規拡張にするが、変換ロジックは将来の統合を見越して分離しておく"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "既存拡張はコンテンツスクリプト中心で権限・UI の性質が異なり、変換ツールは独立して配布・改修できる方が影響範囲が小さい。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "既存の table-to-markdown-copier は「Web ページ上の HTML table を修飾キー+クリックで Markdown としてコピー」する拡張です。今回は「テキストを貼り付けて別形式に変換」する別系統の機能です。",
+      "required": true
+    },
+    {
+      "id": "Q2",
+      "type": "radio",
+      "text": "拡張の名称はどれにしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "Table Format Converter（table-format-converter）"
+        },
+        {
+          "id": "B",
+          "label": "Table Converter（table-converter）"
+        },
+        {
+          "id": "C",
+          "label": "テーブル変換ツール（フォルダ名は table-format-converter）"
+        },
+        {
+          "id": "D",
+          "label": "Table Paste Converter（table-paste-converter）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "既存の Table to Markdown Copier と並べて区別しやすく、機能（形式変換）が名前から分かる。"
+      },
+      "visibleWhen": {
+        "q": "Q1",
+        "in": [
+          "A",
+          "C"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "Q1 で新規拡張（A または C）を選んだ場合の質問。名称は manifest の name とフォルダ名（kebab-case）に使います。",
+      "required": true
+    },
+    {
+      "id": "Q3",
+      "type": "radio",
+      "text": "既存拡張の Markdown 変換コードの扱いはどうしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "参照せず新規に実装する"
+        },
+        {
+          "id": "B",
+          "label": "必要な部分のみコピーして流用する"
+        },
+        {
+          "id": "C",
+          "label": "共有パッケージに切り出して両拡張から使う"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "今回の変換元はテキスト（DOM ではない）で入力モデルが違い、共有化の調整コストが利益を上回る。"
+      },
+      "visibleWhen": {
+        "q": "Q1",
+        "in": [
+          "A",
+          "C"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "Q1 で新規拡張（A または C）を選んだ場合の質問。既存拡張には HTML table→Markdown 変換（インライン装飾・エスケープ・列揃え等）の実装があります。",
+      "required": true
+    },
+    {
+      "id": "Q4",
+      "type": "checkbox",
+      "text": "変換 UI をどこに置きますか？（複数選択可）",
+      "options": [
+        {
+          "id": "A",
+          "label": "ツールバーのポップアップ"
+        },
+        {
+          "id": "B",
+          "label": "サイドパネル（ブラウザ右側に常駐）"
+        },
+        {
+          "id": "C",
+          "label": "専用タブ（拡張アイコンから新規タブで開く）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A",
+          "C"
+        ],
+        "reason": "手早い変換はポップアップ、大きな表や長時間の作業は専用タブ、と使い分けられ、ポップアップ消失の弱点を補える。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "ポップアップは最大でも約 800x600px で、フォーカスが外れると閉じて入力が消えます。サイドパネルと専用タブは開いたままにできます。",
+      "required": true
+    },
+    {
+      "id": "Q5",
+      "type": "checkbox",
+      "text": "入力として受け付ける形式はどれですか？（複数選択可）",
+      "options": [
+        {
+          "id": "A",
+          "label": "Markdown（GFM のパイプ表）"
+        },
+        {
+          "id": "B",
+          "label": "TSV（タブ区切り・スプレッドシート貼り付け）"
+        },
+        {
+          "id": "C",
+          "label": "CSV"
+        },
+        {
+          "id": "D",
+          "label": "罫線文字の表（┌─┬┐ │ ├┼┤ └┴┘ の box-drawing）"
+        },
+        {
+          "id": "E",
+          "label": "ASCII 罫線の表（+---+ と | のみ）"
+        },
+        {
+          "id": "F",
+          "label": "HTML の table"
+        },
+        {
+          "id": "G",
+          "label": "JSON（オブジェクト配列 / 2次元配列）"
+        },
+        {
+          "id": "H",
+          "label": "Jira / Confluence wiki 記法（||h||、|c|）"
+        },
+        {
+          "id": "I",
+          "label": "reStructuredText（grid / simple table）"
+        },
+        {
+          "id": "J",
+          "label": "LaTeX tabular"
+        },
+        {
+          "id": "K",
+          "label": "Org-mode の表"
+        },
+        {
+          "id": "L",
+          "label": "AsciiDoc の表"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ],
+        "reason": "依頼文の用途（Markdown・TSV・AI の罫線出力）に加え、実務で頻出する CSV・ASCII 罫線・HTML を押さえると実用範囲が広い。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "freeText": null
+      },
+      "note": "例）\nMarkdown: | a | b |\\n|---|---|\nTSV: a<TAB>b（Excel / Google スプレッドシート / Slack からの貼り付け）\n罫線文字: ┌───┬───┐ │ a │ b │ └───┴───┘\nASCII 罫線: +---+---+ | a | b | +---+---+",
+      "required": true
+    },
+    {
+      "id": "Q6",
+      "type": "checkbox",
+      "text": "出力として選べる形式はどれですか？（複数選択可）",
+      "options": [
+        {
+          "id": "A",
+          "label": "Markdown（GFM のパイプ表）"
+        },
+        {
+          "id": "B",
+          "label": "TSV（タブ区切り）"
+        },
+        {
+          "id": "C",
+          "label": "CSV"
+        },
+        {
+          "id": "D",
+          "label": "罫線文字の表（┌─┬┐ │ ├┼┤ └┴┘）"
+        },
+        {
+          "id": "E",
+          "label": "ASCII 罫線の表（+---+ と |）"
+        },
+        {
+          "id": "F",
+          "label": "HTML の table"
+        },
+        {
+          "id": "G",
+          "label": "JSON"
+        },
+        {
+          "id": "H",
+          "label": "Jira / Confluence wiki 記法"
+        },
+        {
+          "id": "I",
+          "label": "reStructuredText"
+        },
+        {
+          "id": "J",
+          "label": "LaTeX tabular"
+        },
+        {
+          "id": "K",
+          "label": "Org-mode の表"
+        },
+        {
+          "id": "L",
+          "label": "AsciiDoc の表"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "reason": "入力の主要形式と対称にしつつ、JSON はデータ連携で需要が高いため出力にも含める。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G"
+        ],
+        "freeText": null
+      },
+      "note": "入力と出力を別々に聞いています。ここで選んだ形式に応じて、以降の形式固有の質問が出現します。",
+      "required": true
+    },
+    {
+      "id": "Q7",
+      "type": "radio",
+      "text": "入力形式はどう決めますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "自動判定のみ（形式の選択 UI なし）"
+        },
+        {
+          "id": "B",
+          "label": "自動判定＋ユーザーが手動で上書き可能"
+        },
+        {
+          "id": "C",
+          "label": "手動選択のみ（毎回選ぶ）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "自動判定は TSV と空白区切りテキスト等で誤判定しうるため、上書き手段を残すのが最も確実。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "B"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q8",
+      "type": "radio",
+      "text": "自動判定に失敗した（どの形式にも当てはまらない）ときの挙動は？",
+      "options": [
+        {
+          "id": "A",
+          "label": "エラーメッセージを出して出力は空にする"
+        },
+        {
+          "id": "B",
+          "label": "TSV（タブ区切り）として扱ってみる"
+        },
+        {
+          "id": "C",
+          "label": "空白2個以上で列を区切るテキスト表として扱ってみる"
+        },
+        {
+          "id": "D",
+          "label": "候補の形式を提示して、ユーザーに選ばせる"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "D"
+        ],
+        "reason": "黙って別形式として解釈すると誤変換に気づきにくい。候補を示して選ばせれば誤変換を避けられる。"
+      },
+      "visibleWhen": {
+        "q": "Q7",
+        "in": [
+          "A",
+          "B"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "D"
+        ],
+        "freeText": null
+      },
+      "note": "Q7 で自動判定を含む（A または B）を選んだ場合の質問。",
+      "required": true
+    },
+    {
+      "id": "Q9",
+      "type": "checkbox",
+      "text": "貼り付けたテキストに対して、変換前に自動で除去する前処理はどれですか？（複数選択可）",
+      "options": [
+        {
+          "id": "A",
+          "label": "ANSI エスケープ（色コード）の除去"
+        },
+        {
+          "id": "B",
+          "label": "全行共通の先頭インデントの除去"
+        },
+        {
+          "id": "C",
+          "label": "Markdown のコードフェンス（```）の除去"
+        },
+        {
+          "id": "D",
+          "label": "表の前後にある空行・説明文の除去（表部分だけを抽出）"
+        },
+        {
+          "id": "E",
+          "label": "引用記号（行頭の >）の除去"
+        },
+        {
+          "id": "F",
+          "label": "前処理はしない"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "reason": "ターミナルや AI チャットからの貼り付けで頻発するノイズで、除去しても表の意味は変わらない。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "freeText": null
+      },
+      "note": "AI のターミナル出力や Slack からのコピーには、表以外の付随物が混じることがあります。\n例）ANSI 色コード（\\u001b[32m）、全行にかかる先頭インデント、``` で囲んだコードフェンス。",
+      "required": true
+    },
+    {
+      "id": "Q10",
+      "type": "radio",
+      "text": "行ごとの列数が揃っていない入力はどう扱いますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "不足セルを空セルで補って変換する"
+        },
+        {
+          "id": "B",
+          "label": "空セルで補い、警告も表示する"
+        },
+        {
+          "id": "C",
+          "label": "エラーにして変換しない"
+        },
+        {
+          "id": "D",
+          "label": "余った列は切り捨て、不足は補う"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "変換は成功させつつ、入力側の欠落に気づける。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "B"
+        ],
+        "freeText": null
+      },
+      "note": "例）ヘッダは 4 列なのにデータ行が 3 列しかない、など。",
+      "required": true
+    },
+    {
+      "id": "Q11",
+      "type": "radio",
+      "text": "変換のタイミングはどれですか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "入力欄に貼り付け・編集した瞬間に自動変換（リアルタイム）"
+        },
+        {
+          "id": "B",
+          "label": "「変換」ボタンを押したとき"
+        },
+        {
+          "id": "C",
+          "label": "自動変換＋手動の「変換」ボタンも置く"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "「貼り付けたら出力が出る」という依頼の流れに最も近く、操作が最小になる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q12",
+      "type": "radio",
+      "text": "出力のクリップボードへのコピーはどうしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "変換のたびに自動でコピーする"
+        },
+        {
+          "id": "B",
+          "label": "「コピー」ボタンを押したときだけコピーする"
+        },
+        {
+          "id": "C",
+          "label": "ボタンでコピー（設定で自動コピーに切り替え可能）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "リアルタイム変換中に意図せずクリップボードを書き換えるのを避けられる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "B"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q13",
+      "type": "radio",
+      "text": "クリップボードの内容を入力欄に読み込む手段は？",
+      "options": [
+        {
+          "id": "A",
+          "label": "Ctrl+V で入力欄に貼るだけでよい（権限追加なし）"
+        },
+        {
+          "id": "B",
+          "label": "「クリップボードから貼り付け」ボタンを置く（clipboardRead 権限）"
+        },
+        {
+          "id": "C",
+          "label": "ポップアップ／タブを開いたとき、クリップボードを自動で読み込む"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "ワンクリックで読み込めて便利だが、自動読み込みは意図しない内容を取り込むためボタン方式が安全。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "other"
+        ],
+        "freeText": "Ctrl+Vでもボタンでもどちらからでも行けるようにしてほしい"
+      },
+      "note": "入力欄に Ctrl+V で貼るだけなら追加権限は不要です。ボタン一つで読み込む方式は clipboardRead 権限（インストール時の警告表示あり）が必要です。",
+      "required": true
+    },
+    {
+      "id": "Q14",
+      "type": "radio",
+      "text": "出力の表示方法はどれですか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "選択した出力形式 1 つだけを表示する（セレクトで切り替え）"
+        },
+        {
+          "id": "B",
+          "label": "出力形式ごとのタブで切り替える"
+        },
+        {
+          "id": "C",
+          "label": "選んだ全形式を縦に並べて同時に表示し、各々にコピーボタンを付ける"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "出力形式が多いと並列表示は画面を埋めるため、1 つ表示の方がポップアップの小さな領域に収まる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q15",
+      "type": "radio",
+      "text": "出力形式の既定値と、前回選択の記憶はどうしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "前回選んだ出力形式を記憶し、次回もそれを選んでおく（chrome.storage.sync）"
+        },
+        {
+          "id": "B",
+          "label": "設定画面で既定の出力形式を固定する"
+        },
+        {
+          "id": "C",
+          "label": "常に Markdown から始める"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "同じ変換を繰り返し使う利用が多く、毎回選び直さずに済む。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q16",
+      "type": "radio",
+      "text": "入力欄と出力欄のレイアウトは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "上下に並べる（入力が上、出力が下）"
+        },
+        {
+          "id": "B",
+          "label": "左右に並べる"
+        },
+        {
+          "id": "C",
+          "label": "表示幅に応じて自動で切り替える"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "ポップアップは幅が狭く上下、専用タブは広く左右が見やすいため、幅で切り替えれば両対応できる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "other"
+        ],
+        "freeText": "おまかせ"
+      },
+      "required": true
+    },
+    {
+      "id": "Q17",
+      "type": "radio",
+      "text": "TSV 入力の、引用符（\"）で囲まれたセルを解釈しますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "解釈する（引用符内のタブ・改行は 1 セルの内容として扱う）"
+        },
+        {
+          "id": "B",
+          "label": "解釈しない（引用符も文字として残す）"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "Excel / スプレッドシートからのコピーの標準的な表現で、解釈しないとセル内改行で行が壊れる。"
+      },
+      "visibleWhen": {
+        "q": "Q5",
+        "in": [
+          "B"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "Q5 で TSV（B）を入力形式に選んだ場合の質問。\n例）Excel でセル内に改行があると、コピー時に \"line1\\nline2\" のように引用符で囲まれて出力されます。",
+      "required": true
+    },
+    {
+      "id": "Q18",
+      "type": "radio",
+      "text": "Markdown 入力のセル内にあるインライン記法（**太字**、[リンク](url)、`code`）の扱いは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "記法をそのまま文字列として保持する"
+        },
+        {
+          "id": "B",
+          "label": "記法を除いて平文にする（Markdown 以外の出力時のみ）"
+        },
+        {
+          "id": "C",
+          "label": "出力が HTML のときだけ HTML タグに変換し、それ以外は保持する"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "変換でセルの意味を変えないのが最も安全で、実装も単純。"
+      },
+      "visibleWhen": {
+        "q": "Q5",
+        "in": [
+          "A"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "Q5 で Markdown（A）を入力形式に選んだ場合の質問。",
+      "required": true
+    },
+    {
+      "id": "Q19",
+      "type": "radio",
+      "text": "罫線表で、セルが複数行に折り返されている場合の扱いは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "行間罫線で区切られた範囲を 1 行とみなし、折り返し行を <br> や改行で 1 セルに結合する"
+        },
+        {
+          "id": "B",
+          "label": "折り返し行を半角スペースでつないで 1 行のセルにする"
+        },
+        {
+          "id": "C",
+          "label": "折り返しは考慮せず、1 物理行 = 1 データ行として扱う"
+        },
+        {
+          "id": "D",
+          "label": "行間罫線が無い表（ヘッダ下のみ）は C、ある表は A のように自動で切り替える"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "D"
+        ],
+        "reason": "行間罫線が全行にある表だけが折り返しを判別でき、無い表で結合すると行が潰れる。"
+      },
+      "visibleWhen": {
+        "q": "Q5",
+        "in": [
+          "D",
+          "E"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "D"
+        ],
+        "freeText": null
+      },
+      "note": "Q5 で罫線文字（D）または ASCII 罫線（E）を入力形式に選んだ場合の質問。\n例）│ 長い説明文が │\\n│ 折り返された │ のように、行間罫線を挟まず 1 セルが複数行に分かれた表。",
+      "required": true
+    },
+    {
+      "id": "Q20",
+      "type": "radio",
+      "text": "結合セル（colspan / rowspan）の扱いは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "先頭（最上段・左端）セルに値を入れ、残りは空セルにする"
+        },
+        {
+          "id": "B",
+          "label": "結合範囲の全セルに同じ値を複製する"
+        },
+        {
+          "id": "C",
+          "label": "結合セルがあれば非対応としてエラーにする"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "既存拡張と同じ挙動で一貫し、値の重複による集計ミスも起きない。"
+      },
+      "visibleWhen": {
+        "q": "Q5",
+        "in": [
+          "F",
+          "I"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "other"
+        ],
+        "freeText": "おまかせ"
+      },
+      "note": "Q5 で HTML（F）または reStructuredText（I）を入力形式に選んだ場合の質問。既存の Table to Markdown Copier は「先頭セルに値、残りは空セル」を採用しています。",
+      "required": true
+    },
+    {
+      "id": "Q21",
+      "type": "radio",
+      "text": "罫線表の出力で、行と行の間に罫線を入れますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "ヘッダ行の下だけに罫線を入れる（コンパクト）"
+        },
+        {
+          "id": "B",
+          "label": "全ての行の間に罫線を入れる（依頼文のサンプルと同じ）"
+        },
+        {
+          "id": "C",
+          "label": "設定で切り替えられるようにする（既定は B）"
+        },
+        {
+          "id": "D",
+          "label": "設定で切り替えられるようにする（既定は A）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "依頼文のサンプルは全行罫線だが、行数が多い表では縦に長くなるため切り替えられると実用的。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "D",
+          "E"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で罫線文字（D）または ASCII 罫線（E）を出力形式に選んだ場合の質問。\nA の例）┌──┬──┐ / │ヘッダ│ / ├──┼──┤ / │ a │ b │ / └──┴──┘\nB の例）データ行ごとに ├──┼──┤ が入る（依頼文のサンプル形式）。",
+      "required": true
+    },
+    {
+      "id": "Q22",
+      "type": "radio",
+      "text": "罫線文字の表の線種はどれにしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "単線のみ（依頼文のサンプルと同じ）"
+        },
+        {
+          "id": "B",
+          "label": "設定で単線 / 太線 / 二重線 / 角丸から選べる（既定は単線）"
+        },
+        {
+          "id": "C",
+          "label": "設定で選べる（既定は角丸）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "サンプルは単線だが、線種の切り替えは文字集合の差し替えだけで済み、実装コストが小さい。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "D"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "B"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で罫線文字（D）を出力形式に選んだ場合の質問。\n単線 ┌─┬┐ / 太線 ┏━┳┓ / 二重線 ╔═╦╗ / 角丸 ╭─┬╮",
+      "required": true
+    },
+    {
+      "id": "Q23",
+      "type": "radio",
+      "text": "文字幅の計算（桁揃え）で、曖昧幅の文字（— − × ○ ※ → など）はどう数えますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "曖昧幅は幅 1（一般的なターミナル）で固定"
+        },
+        {
+          "id": "B",
+          "label": "曖昧幅は幅 2（日本語フォント環境）で固定"
+        },
+        {
+          "id": "C",
+          "label": "設定で 1 / 2 を切り替えられる（既定は 1）"
+        },
+        {
+          "id": "D",
+          "label": "設定で 1 / 2 を切り替えられる（既定は 2）"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "貼り付け先の環境で正解が異なり固定できないため、切り替え可能にして依頼サンプルと一致する 1 を既定にする。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "A",
+          "D",
+          "E"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で罫線文字（D）・ASCII 罫線（E）・Markdown（A）を出力形式に選んだ場合の質問。\n罫線表は等幅フォント前提で桁を揃えるため、全角文字（日本語）は幅 2、半角は幅 1 で数えます（East Asian Width）。依頼文のサンプルには「—」「−」が含まれ、これは曖昧幅（A）で、ターミナルでは幅 1、日本語フォントの環境では幅 2 になることがあります。",
+      "required": true
+    },
+    {
+      "id": "Q24",
+      "type": "radio",
+      "text": "絵文字・結合文字（ゼロ幅）・半角カナなどの文字幅はどう扱いますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "絵文字は幅 2、結合文字・ゼロ幅文字は幅 0、半角カナは幅 1（Unicode の規定どおり）"
+        },
+        {
+          "id": "B",
+          "label": "全てコードポイント 1 個 = 幅 1 として数える（単純）"
+        },
+        {
+          "id": "C",
+          "label": "絵文字や特殊文字を含む場合は「桁がずれる可能性」を警告表示する"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "標準規定に沿えば多くのターミナルで揃い、特殊な独自ルールを持たずに済む。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "A",
+          "D",
+          "E"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で罫線文字（D）・ASCII 罫線（E）・Markdown（A）を出力形式に選んだ場合の質問。環境によって幅の解釈が一致しない文字群です。",
+      "required": true
+    },
+    {
+      "id": "Q25",
+      "type": "radio",
+      "text": "Markdown 出力で、桁を揃える（パディングする）かどうか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "整形しない（| a | b | の最小形）"
+        },
+        {
+          "id": "B",
+          "label": "桁を揃えて整形する（文字幅計算は Q23・Q24 に従う）"
+        },
+        {
+          "id": "C",
+          "label": "設定で切り替えられる（既定は桁揃えあり）"
+        },
+        {
+          "id": "D",
+          "label": "設定で切り替えられる（既定は整形なし）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "D"
+        ],
+        "reason": "GitHub 等での表示結果は同じで、整形なしの方が差分が小さく貼り付け先を選ばない。揃えたい人は切り替えられる。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "A"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "D"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で Markdown（A）を出力形式に選んだ場合の質問。\n整形なし: | 四半期 | 売上 |\\n|---|---|\n桁揃え: | 四半期 | 売上   |\\n| :----- | -----: |",
+      "required": true
+    },
+    {
+      "id": "Q26",
+      "type": "radio",
+      "text": "列の揃え（左 / 右 / 中央）の扱いは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "数値らしい列を自動検出して右寄せにする（揃え指定がある入力ではそちらを優先）"
+        },
+        {
+          "id": "B",
+          "label": "入力に揃え指定がある場合のみ引き継ぐ（なければ全列左寄せ）"
+        },
+        {
+          "id": "C",
+          "label": "揃えは扱わず、全列左寄せ"
+        },
+        {
+          "id": "D",
+          "label": "自動検出に加え、列ごとに手動で揃えを変更できる UI を付ける"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "依頼文のサンプル（数値右寄せ）の再現に必要で、手動 UI を持たない分シンプルに保てる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "依頼文のサンプルでは数値列（売上・前期比）が右寄せです。入力に揃え指定がある形式（Markdown の :--: など）は引き継げますが、罫線表のように揃え情報がない入力では、セル内容から推測するかどうかを選べます。",
+      "required": true
+    },
+    {
+      "id": "Q27",
+      "type": "radio",
+      "text": "「数値らしい列」の判定基準は？",
+      "options": [
+        {
+          "id": "A",
+          "label": "厳密: 整数・小数・符号（+ − -）・桁区切りカンマ・% のみ。「—」や空は無視して判定"
+        },
+        {
+          "id": "B",
+          "label": "緩め: 上記に加えて通貨記号（¥ $ 円）や単位（kg, ms 等）付きも数値とみなす"
+        },
+        {
+          "id": "C",
+          "label": "列内のセルの 80% 以上が数値なら右寄せ（残りは無視）"
+        },
+        {
+          "id": "D",
+          "label": "列内の全セル（空・記号を除く）が数値のときだけ右寄せ"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "サンプルの「+12.5%」「−5.2%」を数値と判定でき、「—」で全体が崩れない最小限のルール。"
+      },
+      "visibleWhen": {
+        "q": "Q26",
+        "in": [
+          "A",
+          "D"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "Q26 で数値の自動検出（A または D）を選んだ場合の質問。\n依頼文のサンプルには「120」「+12.5%」「−5.2%」「—」（データなしの記号）が混在しています。",
+      "required": true
+    },
+    {
+      "id": "Q28",
+      "type": "radio",
+      "text": "ヘッダー行の扱いは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "常に 1 行目をヘッダーとみなす"
+        },
+        {
+          "id": "B",
+          "label": "形式から自動判定する（罫線の区切りや HTML の th があればそれ、なければ 1 行目）"
+        },
+        {
+          "id": "C",
+          "label": "「1 行目をヘッダーにする」チェックボックスで切り替える（既定はオン）"
+        },
+        {
+          "id": "D",
+          "label": "自動判定し、かつチェックボックスで上書きもできる"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "D"
+        ],
+        "reason": "ヘッダーのない TSV とヘッダー付きの表が混在するため、自動判定を既定にしつつ手動で直せるのが確実。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "D"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q29",
+      "type": "radio",
+      "text": "ヘッダーのない表を Markdown に出力するときは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "空のヘッダー行（| | | |）を補う"
+        },
+        {
+          "id": "B",
+          "label": "1 行目を強制的にヘッダーとして扱う"
+        },
+        {
+          "id": "C",
+          "label": "「列1, 列2, …」のヘッダーを自動生成する"
+        },
+        {
+          "id": "D",
+          "label": "「A, B, C, …」（スプレッドシート風）のヘッダーを自動生成する"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "元のデータを一切改変せず、Markdown の構文要件だけを満たせる。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "A"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で Markdown（A）を出力形式に選んだ場合の質問。Markdown の表はヘッダー行が必須の記法です。",
+      "required": true
+    },
+    {
+      "id": "Q30",
+      "type": "radio",
+      "text": "セル内の改行は、出力でどう表現しますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "形式ごとに最適な表現にする（Markdown / HTML は <br>、TSV / CSV は引用符、罫線表は複数行セル）"
+        },
+        {
+          "id": "B",
+          "label": "全ての形式で半角スペース 1 個に置き換える"
+        },
+        {
+          "id": "C",
+          "label": "Markdown / HTML / Jira は <br> か改行、その他は半角スペース"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "改行を保持できる形式では保持し、保持できない罫線表・TSV では崩れを避けるため空白にするのが現実的。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "入力側（HTML の <br>、TSV の引用符内改行、罫線表の折り返し）で生じるセル内改行の扱いです。",
+      "required": true
+    },
+    {
+      "id": "Q31",
+      "type": "radio",
+      "text": "セル内にパイプ（|）が含まれる場合の出力は？",
+      "options": [
+        {
+          "id": "A",
+          "label": "バックスラッシュでエスケープする（\\|）"
+        },
+        {
+          "id": "B",
+          "label": "HTML 実体参照にする（&#124;）"
+        },
+        {
+          "id": "C",
+          "label": "エスケープせず警告のみ表示する"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "GitHub を含む主要な Markdown 実装で通用し、既存の Table to Markdown Copier の挙動（| → \\|）とも揃う。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "A",
+          "H"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で Markdown（A）または Jira wiki（H）を出力形式に選んだ場合の質問。パイプはこれらの形式の区切り文字です。",
+      "required": true
+    },
+    {
+      "id": "Q32",
+      "type": "radio",
+      "text": "セルの前後の空白（全角空白を含む）の扱いは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "常に前後の空白を除去する"
+        },
+        {
+          "id": "B",
+          "label": "そのまま保持する"
+        },
+        {
+          "id": "C",
+          "label": "半角・全角の前後空白を除去し、内部の連続空白は保持する"
+        },
+        {
+          "id": "D",
+          "label": "設定で切り替えられる（既定は除去）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "罫線表のパディング由来の空白は不要で、意図した内部空白は残せる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q33",
+      "type": "radio",
+      "text": "空セルの出力はどうしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "空のまま出力する"
+        },
+        {
+          "id": "B",
+          "label": "「-」を入れる"
+        },
+        {
+          "id": "C",
+          "label": "設定でプレースホルダ文字列を指定できる（既定は空）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "データを改変しないのが原則で、依頼文のサンプルの「—」は入力側の値として保持される。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q34",
+      "type": "radio",
+      "text": "TSV / CSV 出力で、セル内にタブ・カンマ・改行・引用符が含まれる場合の扱いは？",
+      "options": [
+        {
+          "id": "A",
+          "label": "必要なセルだけ引用符で囲み、内部の引用符は二重化する（RFC 4180 風）"
+        },
+        {
+          "id": "B",
+          "label": "タブ・改行を半角スペースに置き換えて引用符は使わない"
+        },
+        {
+          "id": "C",
+          "label": "TSV は B、CSV は A とする"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "スプレッドシートへの貼り付けでは TSV の引用符が崩れの原因になりやすく、CSV は引用符が標準的。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "B",
+          "C"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "omakase"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で TSV（B）または CSV（C）を出力形式に選んだ場合の質問。",
+      "required": true
+    },
+    {
+      "id": "Q35",
+      "type": "radio",
+      "text": "CSV 出力の区切り文字は？",
+      "options": [
+        {
+          "id": "A",
+          "label": "カンマ固定"
+        },
+        {
+          "id": "B",
+          "label": "設定でカンマ / セミコロン / パイプから選べる（既定はカンマ）"
+        },
+        {
+          "id": "C",
+          "label": "自由な 1 文字を設定できる"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "ロケールによってはセミコロン区切りの CSV が使われるため、切り替えられると取りこぼさない。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "C"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "B"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で CSV（C）を出力形式に選んだ場合の質問。",
+      "required": true
+    },
+    {
+      "id": "Q36",
+      "type": "radio",
+      "text": "HTML 出力のコピーは、リッチテキストとしてクリップボードに入れますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "常に text/html と text/plain の両方を入れる（貼り付け先が表として解釈する）"
+        },
+        {
+          "id": "B",
+          "label": "text/plain（HTML ソース）だけを入れる"
+        },
+        {
+          "id": "C",
+          "label": "「リッチコピー」と「ソースコピー」の 2 つのボタンを置く"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "貼り付け先によって欲しいものが違い（表そのものか HTML コードか）、ボタンを分ければ迷わない。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "F"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で HTML（F）を出力形式に選んだ場合の質問。\nリッチ: text/html で入れると、Excel / Google ドキュメント / Word / Confluence に貼ると表として貼り付く。\nテキスト: <table>…</table> のソースがそのまま貼り付く。",
+      "required": true
+    },
+    {
+      "id": "Q37",
+      "type": "radio",
+      "text": "HTML 出力に枠線などのスタイルを付けますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "スタイルなし（素の table / tr / th / td）"
+        },
+        {
+          "id": "B",
+          "label": "枠線と最小限の余白を inline style で付ける"
+        },
+        {
+          "id": "C",
+          "label": "設定で A / B を切り替えられる（既定は B）"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "コードとして使うなら素の方が良く、Docs / Excel に貼るなら枠線ありが便利で、用途が分かれる。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "F"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で HTML（F）を出力形式に選んだ場合の質問。スタイル無しの table を Excel / Docs に貼ると枠線が出ないことがあります。",
+      "required": true
+    },
+    {
+      "id": "Q38",
+      "type": "radio",
+      "text": "JSON 出力の構造は？",
+      "options": [
+        {
+          "id": "A",
+          "label": "オブジェクト配列（ヘッダーをキーとする）"
+        },
+        {
+          "id": "B",
+          "label": "2 次元配列"
+        },
+        {
+          "id": "C",
+          "label": "切り替えられる（既定はオブジェクト配列）"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "データ連携ではオブジェクト配列、機械処理では 2 次元配列が使われ、両方需要がある。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "G"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で JSON（G）を出力形式に選んだ場合の質問。\nオブジェクト配列: [{\"四半期\":\"Q1\",\"売上\":\"120\"}]\n2次元配列: [[\"四半期\",\"売上\"],[\"Q1\",\"120\"]]",
+      "required": true
+    },
+    {
+      "id": "Q39",
+      "type": "radio",
+      "text": "JSON 出力で、数値らしいセルを number 型にしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "全て文字列のまま出力する"
+        },
+        {
+          "id": "B",
+          "label": "整数・小数と判定できるものだけ number にする"
+        },
+        {
+          "id": "C",
+          "label": "設定で切り替えられる（既定は文字列）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "先頭ゼロの ID（\"007\"）などの型変換による情報欠落を避けつつ、数値型が欲しい場合にも対応できる。"
+      },
+      "visibleWhen": {
+        "q": "Q6",
+        "in": [
+          "G"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "note": "Q6 で JSON（G）を出力形式に選んだ場合の質問。\n例）\"120\" を 120 にするか。「+12.5%」「—」は文字列のままになります。",
+      "required": true
+    },
+    {
+      "id": "Q40",
+      "type": "checkbox",
+      "text": "変換に加えて、表の編集機能は付けますか？（複数選択可）",
+      "options": [
+        {
+          "id": "A",
+          "label": "プレビュー表示（入力を表として描画して確認できる）"
+        },
+        {
+          "id": "B",
+          "label": "行列の入れ替え（転置）"
+        },
+        {
+          "id": "C",
+          "label": "列の削除"
+        },
+        {
+          "id": "D",
+          "label": "行の削除"
+        },
+        {
+          "id": "E",
+          "label": "ソート（列を指定して昇順・降順）"
+        },
+        {
+          "id": "F",
+          "label": "列の並べ替え"
+        },
+        {
+          "id": "G",
+          "label": "プレビュー上でセルを直接編集"
+        },
+        {
+          "id": "H",
+          "label": "行・列の追加"
+        },
+        {
+          "id": "none",
+          "label": "編集機能は不要（変換のみ）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A",
+          "B",
+          "C"
+        ],
+        "reason": "まず変換結果を目視確認できるプレビューと、頻出の転置・列削除があれば実用上十分で、範囲を広げすぎない。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A",
+          "B",
+          "C",
+          "F",
+          "G"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q41",
+      "type": "radio",
+      "text": "プレビューはどの形で表示しますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "入力欄と出力欄の間（または下）に HTML の表として描画する"
+        },
+        {
+          "id": "B",
+          "label": "出力欄に切り替えるタブとして「プレビュー」を置く"
+        },
+        {
+          "id": "C",
+          "label": "出力テキストの等幅表示をそのままプレビューとみなす"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "ポップアップの狭い領域でも、タブ切り替えなら入出力欄を圧迫しない。"
+      },
+      "visibleWhen": {
+        "q": "Q40",
+        "in": [
+          "A"
+        ]
+      },
+      "answer": {
+        "selectedIds": [
+          "other"
+        ],
+        "freeText": "おまかせ"
+      },
+      "note": "Q40 で「プレビュー表示（A）」を選んだ場合の質問。",
+      "required": true
+    },
+    {
+      "id": "Q42",
+      "type": "radio",
+      "text": "ソートの操作方法は？",
+      "options": [
+        {
+          "id": "A",
+          "label": "プレビューの列ヘッダーをクリックして昇順 / 降順を切り替える"
+        },
+        {
+          "id": "B",
+          "label": "ドロップダウンで列と順序を選び「ソート」ボタンを押す"
+        },
+        {
+          "id": "C",
+          "label": "ヘッダー行は固定し、数値列は数値順、他は文字列順で並べる"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "表の操作として最も一般的で説明が要らない。"
+      },
+      "visibleWhen": {
+        "q": "Q40",
+        "in": [
+          "E"
+        ]
+      },
+      "answer": {
+        "selectedIds": [],
+        "freeText": null
+      },
+      "note": "Q40 で「ソート（E）」を選んだ場合の質問。",
+      "required": true
+    },
+    {
+      "id": "Q43",
+      "type": "checkbox",
+      "text": "Web ページ上の操作（右クリック等）からの変換を付けますか？（複数選択可）",
+      "options": [
+        {
+          "id": "A",
+          "label": "ページ上で選択したテキストを右クリック →「表として変換」"
+        },
+        {
+          "id": "B",
+          "label": "ページ上の table を右クリック → 指定した出力形式でコピー（既存の Table to Markdown Copier と機能が一部重複）"
+        },
+        {
+          "id": "none",
+          "label": "付けない（拡張の UI からの貼り付けのみ）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "none"
+        ],
+        "reason": "依頼は「入力画面に貼り付ける」ことが中心で、ページ連携は既存拡張と責務が重なり、コンテンツスクリプトも増える。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "other"
+        ],
+        "freeText": "おまかせ"
+      },
+      "required": true
+    },
+    {
+      "id": "Q44",
+      "type": "radio",
+      "text": "右クリックで変換した結果は、どう受け取りますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "既定の出力形式に変換してクリップボードにコピーし、トーストで知らせる"
+        },
+        {
+          "id": "B",
+          "label": "変換 UI（ポップアップ／タブ）を開き、選択テキストを入力欄に入れる"
+        },
+        {
+          "id": "C",
+          "label": "右クリックメニューのサブメニューから出力形式を選ぶ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "出力形式を都度選べるため、設定画面に戻らず任意の形式へ変換できる。"
+      },
+      "visibleWhen": {
+        "q": "Q43",
+        "in": [
+          "A"
+        ]
+      },
+      "answer": {
+        "selectedIds": [],
+        "freeText": null
+      },
+      "note": "Q43 で「選択テキストの右クリック変換（A）」を選んだ場合の質問。",
+      "required": true
+    },
+    {
+      "id": "Q45",
+      "type": "checkbox",
+      "text": "キーボードショートカット（commands）を付けますか？（複数選択可）",
+      "options": [
+        {
+          "id": "A",
+          "label": "変換 UI を開くショートカット"
+        },
+        {
+          "id": "B",
+          "label": "クリップボードの内容を既定の出力形式に変換し、クリップボードを上書きするショートカット（画面を開かずワンキーで変換）"
+        },
+        {
+          "id": "none",
+          "label": "付けない"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "none"
+        ],
+        "reason": "過去の拡張で不要とされており、画面を開く操作はアイコンのクリックで足りる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "none"
+        ],
+        "freeText": null
+      },
+      "note": "過去の拡張ではショートカットが不要とされた実績があります。",
+      "required": true
+    },
+    {
+      "id": "Q46",
+      "type": "radio",
+      "text": "ワンキー変換が成功／失敗したことは、どう知らせますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "デスクトップ通知（notifications 権限）"
+        },
+        {
+          "id": "B",
+          "label": "拡張アイコンのバッジ（✓ / ✕ を数秒表示）"
+        },
+        {
+          "id": "C",
+          "label": "現在のページにトーストを出す（スクリプトが入れないページでは出ない）"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "追加の権限が要らず、ページの種類に関わらず必ず表示できる。"
+      },
+      "visibleWhen": {
+        "q": "Q45",
+        "in": [
+          "B"
+        ]
+      },
+      "answer": {
+        "selectedIds": [],
+        "freeText": null
+      },
+      "note": "Q45 で「クリップボードを上書きするショートカット（B）」を選んだ場合の質問。画面を開かないため通知が必要です。",
+      "required": true
+    },
+    {
+      "id": "Q47",
+      "type": "radio",
+      "text": "変換履歴や入力内容を保存しますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "保存しない（閉じたら消える）"
+        },
+        {
+          "id": "B",
+          "label": "直近の入力だけ保存し、再度開いたときに復元する"
+        },
+        {
+          "id": "C",
+          "label": "変換履歴を一定件数まで保存し、一覧から呼び出せる"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "B"
+        ],
+        "reason": "ポップアップが閉じて入力が消える問題を解消しつつ、業務データを長期に蓄積しない。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "B"
+        ],
+        "freeText": null
+      },
+      "note": "貼り付ける表には業務データが含まれることがあります。保存する場合は端末内（chrome.storage.local）にのみ置き、外部には送信しません。",
+      "required": true
+    },
+    {
+      "id": "Q48",
+      "type": "radio",
+      "text": "履歴の保持件数はどれにしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "直近 10 件"
+        },
+        {
+          "id": "B",
+          "label": "直近 30 件"
+        },
+        {
+          "id": "C",
+          "label": "直近 100 件"
+        },
+        {
+          "id": "D",
+          "label": "設定で件数を指定でき、履歴の全削除ボタンも付ける（既定 30 件）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "D"
+        ],
+        "reason": "データに機微な情報が含まれうるため、利用者が件数と削除を管理できる方が安全。"
+      },
+      "visibleWhen": {
+        "q": "Q47",
+        "in": [
+          "C"
+        ]
+      },
+      "answer": {
+        "selectedIds": [],
+        "freeText": null
+      },
+      "note": "Q47 で履歴の保存（C）を選んだ場合の質問。",
+      "required": true
+    },
+    {
+      "id": "Q49",
+      "type": "radio",
+      "text": "「データを外部に送信しない」旨はどこに明記しますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "README にのみ記載する"
+        },
+        {
+          "id": "B",
+          "label": "README と、変換 UI 内の目立たない位置（フッター等）に記載する"
+        },
+        {
+          "id": "C",
+          "label": "明記しない（必要最小限の権限のみ要求する）"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "配布は未パッケージ読み込みで利用者は限定的であり、UI を煩雑にせず README で足りる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "A"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q50",
+      "type": "radio",
+      "text": "大きな表を貼り付けたときの上限はどうしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "上限なし（ブラウザが耐えられる範囲）"
+        },
+        {
+          "id": "B",
+          "label": "セル数が 10,000 を超えたら警告を出すが、変換は続行する"
+        },
+        {
+          "id": "C",
+          "label": "セル数が 50,000 を超えたら変換を中止してエラーにする"
+        },
+        {
+          "id": "D",
+          "label": "大きい表はプレビューだけ省略し、変換とコピーは行う"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "D"
+        ],
+        "reason": "描画（プレビュー）が最も重い処理で、変換・コピー自体は大きくても成立するため、プレビューのみ省略すれば UI のフリーズを避けられる。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "D"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q51",
+      "type": "radio",
+      "text": "設定（既定の出力形式、曖昧幅、線種など）はどこで変更しますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "変換 UI の中に設定欄を置く（別ページなし）"
+        },
+        {
+          "id": "B",
+          "label": "オプションページを別に用意する"
+        },
+        {
+          "id": "C",
+          "label": "変換 UI の主要な設定のみ UI 内、その他はオプションページ"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "C"
+        ],
+        "reason": "出力形式のように頻繁に変える設定は変換画面に置き、線種や曖昧幅のようなめったに変えない設定はオプションページに分けると画面が散らからない。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "C"
+        ],
+        "freeText": null
+      },
+      "required": true
+    },
+    {
+      "id": "Q52",
+      "type": "radio",
+      "text": "アイコンのイメージはどれにしますか？",
+      "options": [
+        {
+          "id": "A",
+          "label": "表のグリッドと、その上に双方向の矢印（⇄）"
+        },
+        {
+          "id": "B",
+          "label": "表のグリッドのみ（既存の Table to Markdown Copier に似せる）"
+        },
+        {
+          "id": "C",
+          "label": "「T⇄T」のような文字ベースのロゴ"
+        },
+        {
+          "id": "omakase",
+          "label": "おまかせ"
+        },
+        {
+          "id": "other",
+          "label": "その他",
+          "freeText": true
+        }
+      ],
+      "recommendation": {
+        "optionIds": [
+          "A"
+        ],
+        "reason": "「表」と「相互変換」の両方が一目で伝わり、既存拡張のアイコンとも区別しやすい。"
+      },
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": [
+          "other"
+        ],
+        "freeText": "svg"
+      },
+      "note": "アイコンは SVG から 16 / 48 / 128px の PNG を生成します。",
+      "required": true
+    },
+    {
+      "id": "QF-notes",
+      "type": "free",
+      "text": "補足・気になる点があれば教えてください（任意）",
+      "options": null,
+      "recommendation": null,
+      "visibleWhen": null,
+      "answer": {
+        "selectedIds": null,
+        "freeText": null
+      },
+      "required": false
+    }
+  ]
+}
