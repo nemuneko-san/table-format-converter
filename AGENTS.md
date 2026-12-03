@@ -6,4 +6,4 @@
 - `/home/ishin/srv/projects/chrome-extensions/_shared/WORKFLOW.md`
 
 この拡張固有の仕様は `docs/spec.md`、教訓は `tasks/lessons.md`（あれば）にある。
-完了前に `npm run verify` を実行し、その出力を報告に付ける。
+完了前に `npm run verify` があればそれを、無ければ package.json の `test` と `build`（あれば）を実行し、その出力を報告に付ける。verify の導入は大きな改修のとき（WORKFLOW.md 12 章）に行う。
