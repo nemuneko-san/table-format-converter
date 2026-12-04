@@ -13,7 +13,7 @@ Issue と Pull Request を歓迎します。参加にあたっては [行動規�
 ## 変更の流れ
 
 1. 大きな変更は、先に Issue で相談してください。
-2. リポジトリを fork するか、`master` からブランチを切ります（例: `feat/xxx`、`fix/xxx`、`docs/xxx`）。
+2. リポジトリを fork するか、`main` からブランチを切ります（例: `feat/xxx`、`fix/xxx`、`docs/xxx`）。
 3. 変更をコミットします。変更に合わせてテストを追加・更新してください。
 4. 次のコマンドがすべて通ることを確認します。
 
@@ -21,7 +21,7 @@ Issue と Pull Request を歓迎します。参加にあたっては [行動規�
    npm run lint && npm run typecheck && npm test && npm run build
    ```
 
-5. `master` 宛てに Pull Request を出します。テンプレートに沿って、概要・変更内容・確認したことを書いてください。
+5. `main` 宛てに Pull Request を出します。テンプレートに沿って、概要・変更内容・確認したことを書いてください。
 6. [CI](.github/workflows/ci.yml) は必須チェックです。上のコマンドと同じ内容を実行し、通らない Pull Request はマージできません。
 
 ## コミットメッセージ
